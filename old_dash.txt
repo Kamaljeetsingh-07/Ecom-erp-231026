@@ -1,0 +1,367 @@
+'use client';
+
+import { useEffect, useState, useMemo } from 'react';
+import Link from 'next/link';
+import {
+  Package,
+  FileText,
+  Image as ImageIcon,
+  IndianRupee,
+  TrendingUp,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  History,
+} from 'lucide-react';
+import { useApp } from '@/lib/app-context';
+import { supabase } from '@/lib/supabase';
+import { formatCurrency, formatDate } from '@/lib/hooks';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+type DashboardData = {
+  totalSkus: number;
+  amazonDone: number;
+  flipkartDone: number;
+  totalImages: number;
+  skusWithImages: number;
+  recentPriceChanges: any[];
+  pendingContent: number;
+  missingImages: number;
+};
+
+export default function DashboardPage() {
+  const { currentCompanyId, currentRole, session } = useApp();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+ useEffect(() => {
+    if (!currentCompanyId) return;
+    (async () => {
+      setLoading(true);
+      const [skusRes, cmsRes, imagesRes, priceRes] = await Promise.all([
+        supabase.from('skus').select('id').eq('company_id', currentCompanyId),
+        supabase.from('cms_content').select('platform, sku_id').eq('company_id', currentCompanyId),
+        // 1. Yahan humne 'platform' ko select mein add kiya hai
+        supabase.from('images').select('sku_id, platform').eq('company_id', currentCompanyId), 
+        supabase
+          .from('price_history')
+          .select('*, skus(sku_code, description)')
+          .eq('company_id', currentCompanyId)
+          .order('changed_on', { ascending: false })
+          .limit(8),
+      ]);
+
+      const skus = (skusRes.data ?? []) as Array<{ id: string }>;
+      const cms = (cmsRes.data ?? []) as Array<{ platform: string; sku_id: string }>;
+      const rawImages = (imagesRes.data ?? []) as Array<{ sku_id: string; platform: string }>;
+      
+      // 2. Yahan hum sirf physical images ko filter kar rahe hain (text content ko ignore kar rahe hain)
+      const physicalImages = rawImages.filter(
+        (i) => i.platform !== 'content' && i.platform !== 'aimage_content' && i.platform !== 'A+ Image Content'
+      );
+
+      const skuIds = new Set(skus.map((s: { id: string }) => s.id));
+      const amazonDone = new Set(cms.filter((c: { platform: string }) => c.platform === 'amazon').map((c: { sku_id: string }) => c.sku_id)).size;
+      const flipkartDone = new Set(cms.filter((c: { platform: string }) => c.platform === 'flipkart').map((c: { sku_id: string }) => c.sku_id)).size;
+      
+      // 3. Ab skuIds sirf physical images se banega
+      const imageSkuIds = new Set(physicalImages.map((i) => i.sku_id));
+
+      setData({
+        totalSkus: skus.length,
+        amazonDone,
+        flipkartDone,
+        totalImages: physicalImages.length, // 4. Count ab filtered array se aayega
+        skusWithImages: Array.from(imageSkuIds).filter((id) => skuIds.has(id)).length,
+        recentPriceChanges: priceRes.data ?? [],
+        pendingContent: skus.length - Math.min(amazonDone, flipkartDone),
+        missingImages: skus.length - Array.from(imageSkuIds).filter((id) => skuIds.has(id)).length,
+      });
+      setLoading(false);
+    })();
+  }, [currentCompanyId]);
+
+  if (loading || !data) {
+    return <div className="flex h-64 items-center justify-center text-muted-foreground">Loading dashboard…</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Welcome */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Welcome back, {session?.fullName}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {session?.companyName} ({session?.companyCode}) · Here's your operations overview.
+        </p>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {(currentRole === 'admin') && (
+          <KpiCard
+            icon={Package}
+            label="Total SKUs"
+            value={data.totalSkus}
+            link="/skus"
+            accent="primary"
+          />
+        )}
+        {(currentRole === 'admin' || currentRole === 'content_executive') && (
+          <KpiCard
+            icon={FileText}
+            label="Content Pending"
+            value={data.pendingContent}
+            sub={`${data.amazonDone} Amazon · ${data.flipkartDone} Flipkart done`}
+            link="/cms"
+            accent="warning"
+          />
+        )}
+        {(currentRole === 'admin' || currentRole === 'image_executive') && (
+          <KpiCard
+            icon={ImageIcon}
+            label="Missing Images"
+            value={data.missingImages}
+            sub={`${data.totalImages} total images uploaded`}
+            link="/images"
+            accent="warning"
+          />
+        )}
+        {currentRole === 'admin' && (
+          <KpiCard
+            icon={IndianRupee}
+            label="Price Changes"
+            value={data.recentPriceChanges.length}
+            sub="recent updates"
+            link="/skus"
+            accent="primary"
+          />
+        )}
+        {currentRole === 'content_executive' && (
+          <KpiCard
+            icon={CheckCircle2}
+            label="Content Done"
+            value={Math.min(data.amazonDone, data.flipkartDone)}
+            sub="across platforms"
+            link="/cms"
+            accent="success"
+          />
+        )}
+        {currentRole === 'image_executive' && (
+          <KpiCard
+            icon={CheckCircle2}
+            label="SKUs with Images"
+            value={data.skusWithImages}
+            sub={`${data.totalImages} total images`}
+            link="/images"
+            accent="success"
+          />
+        )}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        {/* Recent price changes — admin only */}
+        {currentRole === 'admin' && (
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <CardTitle className="text-base font-semibold">Recent Price Changes</CardTitle>
+            <Link href="/skus">
+              <Button variant="ghost" size="sm" className="text-xs">
+                View all <ArrowRight className="ml-1 h-3 w-3" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {data.recentPriceChanges.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">No recent price changes.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.recentPriceChanges.map((ph) => (
+                  <div key={ph.id} className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/40 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <History className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium font-mono">{ph.skus?.sku_code}</p>
+                        <p className="text-xs text-muted-foreground">{ph.skus?.description}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <Badge variant="outline" className="text-xs">{ph.price_type}</Badge>
+                        <p className="mt-1 text-sm font-mono font-semibold">{formatCurrency(ph.price_value)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">{formatDate(ph.effective_from)}</p>
+                        <p className="text-xs text-muted-foreground">{ph.changed_by}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        )}
+
+        {/* Module shortcuts */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base font-semibold">Quick Actions</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {currentRole === 'admin' && (
+              <QuickLink href="/skus" icon={Package} label="SKU Management" desc="Master data & pricing" />
+            )}
+            {(currentRole === 'admin' || currentRole === 'content_executive') && (
+              <QuickLink href="/cms" icon={FileText} label="Content (CMS)" desc="Amazon & Flipkart listings" />
+            )}
+            {(currentRole === 'admin' || currentRole === 'image_executive' || currentRole === 'content_executive') && (
+              <QuickLink href="/images" icon={ImageIcon} label="Image Management" desc="Platform-wise images" />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Module status summary */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {currentRole === 'admin' && (
+          <ModuleStatus
+            icon={Package}
+            title="SKU Master"
+            done={data.totalSkus}
+            total={data.totalSkus}
+            color="primary"
+          />
+        )}
+        {(currentRole === 'admin' || currentRole === 'content_executive') && (
+          <ModuleStatus
+            icon={FileText}
+            title="Content (CMS)"
+            done={Math.min(data.amazonDone, data.flipkartDone)}
+            total={data.totalSkus}
+            color="warning"
+          />
+        )}
+        {(currentRole === 'admin' || currentRole === 'image_executive') && (
+          <ModuleStatus
+            icon={ImageIcon}
+            title="Images"
+            done={data.skusWithImages}
+            total={data.totalSkus}
+            color="success"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  link,
+  accent,
+}: {
+  icon: typeof Package;
+  label: string;
+  value: number;
+  sub?: string;
+  link: string;
+  accent: 'primary' | 'success' | 'warning';
+}) {
+  const colors = {
+    primary: 'bg-primary/10 text-primary',
+    success: 'bg-success/10 text-success',
+    warning: 'bg-warning/10 text-warning',
+  };
+  return (
+    <Link href={link}>
+      <Card className="transition-all hover:shadow-md hover:border-primary/30">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between">
+            <div className={`flex h-11 w-11 items-center justify-center rounded-lg ${colors[accent]}`}>
+              <Icon className="h-5 w-5" />
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+          </div>
+          <p className="mt-3 text-2xl font-bold">{value}</p>
+          <p className="text-sm text-muted-foreground">{label}</p>
+          {sub && <p className="mt-1 text-xs text-muted-foreground/70">{sub}</p>}
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function QuickLink({
+  href,
+  icon: Icon,
+  label,
+  desc,
+}: {
+  href: string;
+  icon: typeof Package;
+  label: string;
+  desc: string;
+}) {
+  return (
+    <Link href={href}>
+      <div className="flex items-center gap-3 rounded-lg border p-3 transition-all hover:border-primary/30 hover:bg-muted/40">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Icon className="h-4 w-4" />
+        </div>
+        <div className="flex-1">
+          <p className="text-sm font-medium">{label}</p>
+          <p className="text-xs text-muted-foreground">{desc}</p>
+        </div>
+        <ArrowRight className="h-4 w-4 text-muted-foreground" />
+      </div>
+    </Link>
+  );
+}
+
+function ModuleStatus({
+  icon: Icon,
+  title,
+  done,
+  total,
+  color,
+}: {
+  icon: typeof Package;
+  title: string;
+  done: number;
+  total: number;
+  color: 'primary' | 'success' | 'warning';
+}) {
+  const pct = total > 0 ? (done / total) * 100 : 0;
+  const colors = {
+    primary: 'bg-primary',
+    success: 'bg-success',
+    warning: 'bg-warning',
+  };
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-medium">{title}</span>
+        </div>
+        <div className="mt-3 flex items-baseline justify-between">
+          <span className="text-2xl font-bold">{done}/{total}</span>
+          <span className="text-sm text-muted-foreground">{pct.toFixed(0)}%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full ${colors[color]} transition-all`} style={{ width: `${pct}%` }} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

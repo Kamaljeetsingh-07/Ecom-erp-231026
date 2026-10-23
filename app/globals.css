@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 216 24% 95%;
+    --foreground: 215 25% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 15%;
+    --primary: 211 90% 38%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 20% 95%;
+    --secondary-foreground: 215 25% 20%;
+    --muted: 215 16% 93%;
+    --muted-foreground: 215 14% 45%;
+    --accent: 199 85% 94%;
+    --accent-foreground: 199 89% 35%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 65% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 95% 32%;
+    --warning-foreground: 0 0% 100%;
+    --border: 215 16% 88%;
+    --input: 215 16% 88%;
+    --ring: 211 90% 38%;
+    --chart-1: 199 89% 48%;
+    --chart-2: 142 71% 45%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 0 72% 51%;
+    --chart-5: 262 60% 55%;
+    --radius: 0.375rem;
+    --sidebar: 215 34% 15%;
+    --sidebar-foreground: 210 20% 90%;
+    --sidebar-accent: 215 28% 22%;
+    --sidebar-primary: 199 89% 55%;
+  }
+  .dark {
+    --background: 215 28% 9%;
+    --foreground: 210 20% 92%;
+    --card: 215 28% 12%;
+    --card-foreground: 210 20% 92%;
+    --popover: 215 28% 12%;
+    --popover-foreground: 210 20% 92%;
+    --primary: 209 95% 72%;
+    --primary-foreground: 215 28% 9%;
+    --secondary: 215 28% 18%;
+    --secondary-foreground: 210 20% 92%;
+    --muted: 215 28% 16%;
+    --muted-foreground: 215 16% 72%;
+    --accent: 215 28% 20%;
+    --accent-foreground: 199 89% 65%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 71% 50%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 0 0% 100%;
+    --border: 215 28% 20%;
+    --input: 215 28% 20%;
+    --ring: 199 89% 55%;
+    --chart-1: 199 89% 55%;
+    --chart-2: 142 71% 50%;
+    --chart-3: 38 92% 55%;
+    --chart-4: 0 72% 55%;
+    --chart-5: 262 60% 60%;
+    --sidebar: 215 30% 7%;
+    --sidebar-foreground: 210 20% 85%;
+    --sidebar-accent: 215 28% 14%;
+    --sidebar-primary: 199 89% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-size: 0.875rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  :root { color-scheme: light; --control-height: 2rem; --cell-padding: 0.375rem; }
+  .dark { color-scheme: dark; }
+  :root[data-density="comfortable"] { --control-height: 2.5rem; --cell-padding: 0.75rem; }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  select, textarea { color: hsl(var(--foreground)); background-color: hsl(var(--card)); }
+}
+
+@layer components {
+  /* Keep the app frame in the viewport; workspace and navigation scroll independently. */
+  .erp-shell { position: fixed; inset: 0; height: 100vh; height: 100dvh; }
+  .erp-control { min-height: var(--control-height); }
+  .erp-workspace > div { min-width: 0; }
+  .erp-workspace > div > div:first-of-type:has(h1) {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-left: 3px solid hsl(var(--primary));
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.875rem;
+  }
+  .erp-metric { box-shadow: inset 0 2px 0 hsl(var(--primary) / 0.2); }
+  .erp-workspace table:not(.erp-table) { font-size: 0.8125rem; }
+  .erp-workspace table:not(.erp-table) th { font-size: 0.6875rem; letter-spacing: 0.035em; }
+  .erp-workspace table:not(.erp-table) td { padding-top: var(--cell-padding); padding-bottom: var(--cell-padding); }
+  .erp-workspace h1 { font-size: 1.25rem; line-height: 1.5; letter-spacing: -0.025em; }
+  .erp-workspace > .space-y-5 > :not([hidden]) ~ :not([hidden]),
+  .erp-workspace > .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
+  .erp-workspace .grid > * { min-width: 0; }
+  .erp-workspace table { font-variant-numeric: tabular-nums; }
+  .erp-table th { background: hsl(var(--muted)); font-size: 0.75rem; }
+  .erp-table td { padding-top: var(--cell-padding); padding-bottom: var(--cell-padding); border-bottom: 1px solid hsl(var(--border) / 0.65); }
+  .erp-table th + th { border-left: 1px solid hsl(var(--border) / 0.55); }
+  .erp-table tbody tr:nth-child(even) { background-color: hsl(var(--muted) / 0.22); }
+  .erp-table tbody tr:hover { background-color: hsl(var(--accent) / 0.65); }
+  .erp-table tbody tr[data-selected="true"] { background-color: hsl(var(--accent)); }
+  .erp-table .erp-frozen { background: hsl(var(--card)); box-shadow: 1px 0 0 hsl(var(--border)); }
+  .erp-table th.erp-frozen { background: hsl(var(--muted)); }
+  .erp-table tr:hover .erp-frozen, .erp-table tr[data-selected="true"] .erp-frozen { background: hsl(var(--accent)); }
+  .erp-grid-scroll { max-height: max(18rem, calc(100dvh - 19rem)); }
+  .erp-workspace select:not([multiple]) { min-height: var(--control-height); }
+  .erp-dialog { overscroll-behavior: contain; }
+  .erp-workspace .recharts-default-tooltip { background: hsl(var(--popover)) !important; color: hsl(var(--popover-foreground)) !important; border: 1px solid hsl(var(--border)) !important; }
+  .erp-workspace .recharts-cartesian-axis-tick text { fill: hsl(var(--muted-foreground)); }
+  .erp-workspace .recharts-cartesian-grid line { stroke: hsl(var(--border)); }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  :root, :root[data-density="compact"], :root[data-density="comfortable"] { --control-height: 2.75rem; --cell-padding: 0.625rem; }
+  .erp-nav-link { min-height: 2.75rem; }
+  .erp-workspace input:not([type="checkbox"]):not([type="radio"]), .erp-dialog input:not([type="checkbox"]):not([type="radio"]), .erp-workspace select, .erp-dialog select, .erp-dialog textarea { font-size: 1rem; }
+  .erp-workspace [role="tab"] { min-height: 2.75rem; }
+  .erp-tabs { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  .erp-shell { position: static; height: auto; overflow: visible; }
+  .erp-shell > div { overflow: visible; }
+  .erp-shell > aside, .erp-shell header, .erp-shell [aria-label="Breadcrumb"] { display: none; }
+  #workspace, .erp-grid-scroll { overflow: visible; max-height: none; }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+::selection {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+@media (max-width: 639px) {
+  .erp-table .erp-frozen { position: static; }
+  .erp-workspace .flex.items-center.justify-between { flex-wrap: wrap; gap: 0.75rem; }
+  .erp-workspace .flex.gap-2, .erp-workspace .flex.items-end { flex-wrap: wrap; }
+  .erp-workspace .erp-control, .erp-dialog .erp-control { min-width: 2.75rem; }
+}
