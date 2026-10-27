@@ -10,10 +10,10 @@ import { useApp } from '@/lib/app-context'; // <-- Context Import Kiya
 
 type InventoryRow = {
   sku: string;
-  total_in: number;
-  total_return: number;
-  total_out: number;
-  total_reject: number;
+  color: string;
+  product_type: string;
+  product_series: string;
+  product_segment: string;
   net_stock: number;
 };
 
@@ -51,10 +51,10 @@ export default function InventoryPage() {
 
         return {
           sku: lowerRow.sku || '',
-          total_in: Number(lowerRow.total_in || 0),
-          total_return: Number(lowerRow.total_return || 0),
-          total_out: Number(lowerRow.total_out || 0),
-          total_reject: Number(lowerRow.total_reject || 0),
+          color: lowerRow.color || '',
+          product_type: lowerRow.product_type || '',
+          product_series: lowerRow.product_series || '',
+          product_segment: lowerRow.product_segment || '',
           net_stock: Number(lowerRow.net_stock || 0),
         };
       });
@@ -76,18 +76,11 @@ export default function InventoryPage() {
   const filteredData = useMemo(() => {
     if (!searchQuery.trim()) return data;
     const lowerQuery = searchQuery.toLowerCase();
-    return data.filter(row => row.sku?.toLowerCase().includes(lowerQuery));
+    return data.filter(row => [row.sku, row.color, row.product_type, row.product_series, row.product_segment]
+      .some(value => value?.toLowerCase().includes(lowerQuery)));
   }, [data, searchQuery]);
 
-  const totals = useMemo(() => {
-    return filteredData.reduce((acc, row) => ({
-      in: acc.in + (Number(row.total_in) || 0),
-      return: acc.return + (Number(row.total_return) || 0),
-      out: acc.out + (Number(row.total_out) || 0),
-      reject: acc.reject + (Number(row.total_reject) || 0),
-      net: acc.net + (Number(row.net_stock) || 0),
-    }), { in: 0, return: 0, out: 0, reject: 0, net: 0 });
-  }, [filteredData]);
+  const totalNetStock = useMemo(() => filteredData.reduce((total, row) => total + (Number(row.net_stock) || 0), 0), [filteredData]);
 
   return (
     <div className="space-y-4">
@@ -126,12 +119,12 @@ export default function InventoryPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-muted text-muted-foreground sticky top-0 shadow-sm z-10">
               <tr>
-                <th className="px-3 py-2 font-semibold border-b border-r w-[25%] uppercase tracking-wider text-[10px]">SKU Code</th>
-                <th className="px-3 py-2 font-semibold border-b border-r text-right w-[15%] uppercase tracking-wider text-[10px] text-blue-700 dark:text-blue-300">Total In</th>
-                <th className="px-3 py-2 font-semibold border-b border-r text-right w-[15%] uppercase tracking-wider text-[10px] text-emerald-700 dark:text-emerald-300">Returns</th>
-                <th className="px-3 py-2 font-semibold border-b border-r text-right w-[15%] uppercase tracking-wider text-[10px] text-orange-600 dark:text-orange-300">Total Out</th>
-                <th className="px-3 py-2 font-semibold border-b border-r text-right w-[15%] uppercase tracking-wider text-[10px] text-red-600 dark:text-red-300">Rejects</th>
-                <th className="px-3 py-2 font-semibold border-b text-right w-[15%] uppercase tracking-wider text-[10px] bg-muted/50">Net Stock</th>
+                <th className="px-3 py-2 font-semibold border-b border-r w-[22%] uppercase tracking-wider text-[10px]">SKU Code</th>
+                <th className="px-3 py-2 font-semibold border-b border-r w-[15%] uppercase tracking-wider text-[10px]">Color</th>
+                <th className="px-3 py-2 font-semibold border-b border-r w-[15%] uppercase tracking-wider text-[10px]">Type</th>
+                <th className="px-3 py-2 font-semibold border-b border-r w-[18%] uppercase tracking-wider text-[10px]">Series</th>
+                <th className="px-3 py-2 font-semibold border-b border-r w-[18%] uppercase tracking-wider text-[10px]">Segment</th>
+                <th className="px-3 py-2 font-semibold border-b text-right w-[12%] uppercase tracking-wider text-[10px] bg-muted/50">Net Stock</th>
               </tr>
             </thead>
             
@@ -146,10 +139,10 @@ export default function InventoryPage() {
                     <td className="px-3 py-1.5 border-r font-medium text-foreground font-mono">
                       {row.sku}
                     </td>
-                    <td className="px-3 py-1.5 border-r text-right text-muted-foreground">{row.total_in || 0}</td>
-                    <td className="px-3 py-1.5 border-r text-right text-muted-foreground">{row.total_return || 0}</td>
-                    <td className="px-3 py-1.5 border-r text-right text-muted-foreground">{row.total_out || 0}</td>
-                    <td className="px-3 py-1.5 border-r text-right text-muted-foreground">{row.total_reject || 0}</td>
+                    <td className="px-3 py-1.5 border-r text-muted-foreground">{row.color || '—'}</td>
+                    <td className="px-3 py-1.5 border-r text-muted-foreground">{row.product_type || '—'}</td>
+                    <td className="px-3 py-1.5 border-r text-muted-foreground">{row.product_series || '—'}</td>
+                    <td className="px-3 py-1.5 border-r text-muted-foreground">{row.product_segment || '—'}</td>
                     <td className={`px-3 py-1.5 text-right font-bold font-mono ${
                       Number(row.net_stock) <= 5 ? 'text-red-600 dark:text-red-300 bg-red-50/50 dark:bg-red-950/50' :
                       Number(row.net_stock) <= 20 ? 'text-orange-600 dark:text-orange-300' : 'text-emerald-700 dark:text-emerald-300'
@@ -164,17 +157,14 @@ export default function InventoryPage() {
             {!loading && filteredData.length > 0 && (
               <tfoot className="bg-background sticky bottom-0 border-t-2 border-input shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
                 <tr>
-                  <td className="px-3 py-2 border-r font-bold text-foreground text-right uppercase text-[10px] tracking-wider">
+                  <td colSpan={5} className="px-3 py-2 border-r font-bold text-foreground text-right uppercase text-[10px] tracking-wider">
                     Total ({filteredData.length} SKUs)
                   </td>
-                  <td className="px-3 py-2 border-r text-right font-bold font-mono text-blue-700 dark:text-blue-300">{totals.in}</td>
-                  <td className="px-3 py-2 border-r text-right font-bold font-mono text-emerald-700 dark:text-emerald-300">{totals.return}</td>
-                  <td className="px-3 py-2 border-r text-right font-bold font-mono text-orange-600 dark:text-orange-300">{totals.out}</td>
-                  <td className="px-3 py-2 border-r text-right font-bold font-mono text-red-600 dark:text-red-300">{totals.reject}</td>
-                  <td className="px-3 py-2 text-right font-bold font-mono text-foreground text-sm bg-muted/50">{totals.net}</td>
+                  <td className="px-3 py-2 text-right font-bold font-mono text-foreground text-sm bg-muted/50">{totalNetStock}</td>
                 </tr>
               </tfoot>
             )}
+
           </table>
         </div>
       </Card>

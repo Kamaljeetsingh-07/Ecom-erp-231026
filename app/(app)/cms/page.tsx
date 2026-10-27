@@ -49,6 +49,7 @@ export default function CmsPage() {
 
   const [globalFilter, setGlobalFilter] = useState('');
   const [activePlatform, setActivePlatform] = useState('amazon');
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'pending' | 'approved' | 'disapproved'>('all');
   const [cmsMap, setCmsMap] = useState<Record<string, Record<string, CmsContent>>>({});
   const [reviews, setReviews] = useState<Record<string, CmsReview>>({});
   const [reviewingSku, setReviewingSku] = useState<string | null>(null);
@@ -257,6 +258,20 @@ export default function CmsPage() {
     return { total, done, pending };
   }, [skus, cmsMap, activePlatform]);
 
+  const reviewCounts = useMemo(() => {
+    const counts = { all: skus.length, pending: 0, approved: 0, disapproved: 0 };
+    skus.forEach((sku) => {
+      const status = reviews[reviewKey(sku.id, activePlatform)]?.approval_status ?? 'pending';
+      counts[status]++;
+    });
+    return counts;
+  }, [skus, reviews, activePlatform]);
+
+  const filteredSkus = useMemo(() => skus.filter((sku) => {
+    if (reviewFilter === 'all') return true;
+    return (reviews[reviewKey(sku.id, activePlatform)]?.approval_status ?? 'pending') === reviewFilter;
+  }), [skus, reviews, activePlatform, reviewFilter]);
+
   const handleSaved = async (record?: CmsContent) => {
     if (record) {
       if (record.company_id !== currentCompanyId) return;
@@ -412,11 +427,24 @@ export default function CmsPage() {
           <TabsContent key={p.key} value={p.key}>
             <Card>
               <CardContent className="p-4">
+                <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter content by review status">
+                  {([
+                    ['all', 'All SKUs'],
+                    ['pending', 'Pending approval'],
+                    ['approved', 'Approved'],
+                    ['disapproved', 'Disapproved'],
+                  ] as const).map(([value, label]) => (
+                    <Button key={value} size="sm" variant={reviewFilter === value ? 'default' : 'outline'}
+                      aria-pressed={reviewFilter === value} onClick={() => setReviewFilter(value)}>
+                      {label}<span className="ml-2 rounded bg-foreground/10 px-1.5 py-0.5 text-[11px] tabular-nums">{loading ? '—' : reviewCounts[value]}</span>
+                    </Button>
+                  ))}
+                </div>
                 {loading ? (
                   <div className="flex h-64 items-center justify-center text-muted-foreground">Loading…</div>
                 ) : (
                   <DataGrid
-                    data={skus}
+                    data={filteredSkus}
                     columns={columns}
                     getRowId={(row) => row.id}
                     globalFilter={globalFilter}

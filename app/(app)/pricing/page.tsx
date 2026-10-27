@@ -687,8 +687,8 @@ export default function PricingPage() {
         className="space-y-2.5"
       >
         {/* Top Control Bar: Tabs on Left, Rows per page & Search on Right */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-          <TabsList className="grid w-[240px] grid-cols-2 h-8">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-lg border bg-card p-3 shadow-sm">
+          <TabsList className="grid h-9 w-full grid-cols-2 sm:w-[260px]">
             <TabsTrigger value="amazon" className="text-xs gap-1.5 py-1">
               <ShoppingCart className="h-3.5 w-3.5" />
               Amazon
@@ -699,7 +699,7 @@ export default function PricingPage() {
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             {/* 📄 Rows per page selector on Left of Search */}
             <div className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
               <span>Show:</span>
@@ -735,21 +735,21 @@ export default function PricingPage() {
         {/* 1. Amazon Standard Table */}
         <TabsContent value="amazon" className="m-0 space-y-2">
           <div className="border rounded-md bg-card overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="max-h-[70vh] overflow-auto">
               {loading ? (
                 <div className="p-12 text-center text-xs text-muted-foreground">Loading Amazon pricing...</div>
               ) : (
-                <table className="w-full text-[11px] text-left border-collapse">
+                <table className="min-w-[2300px] w-full text-[11px] text-left border-collapse">
                   <thead>
-                    <tr className="bg-muted/60 border-b text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                    <tr className="sticky top-0 z-30 bg-muted/90 border-b text-[10px] font-bold text-muted-foreground uppercase tracking-wider backdrop-blur">
                       <th colSpan={6} className="py-1.5 px-2.5 border-r text-center">Item Master</th>
                       <th colSpan={9} className="py-1.5 px-2.5 border-r text-center">Cost Breakdown</th>
                       <th colSpan={9} className="py-1.5 px-2.5 border-r text-center">GST Breakdown</th>
                       <th colSpan={2} className="py-1.5 px-2.5 text-center">Settlement & Pricing</th>
                     </tr>
 
-                    <tr className="bg-muted/30 border-b text-[10px] text-muted-foreground font-semibold uppercase tracking-tight whitespace-nowrap">
-                      <th className="py-2 px-2.5 border-r sticky left-0 bg-background">SKU Code</th>
+                    <tr className="sticky top-7 z-20 bg-muted/95 border-b text-[10px] text-muted-foreground font-semibold uppercase tracking-tight whitespace-nowrap backdrop-blur">
+                      <th className="py-2 px-2.5 border-r sticky left-0 z-30 bg-muted/95">SKU Code</th>
                       <th className="py-2 px-2">Prayag Code</th>
                       <th className="py-2 px-2">Category / Type</th>
                       <th className="py-2 px-1.5">Color</th>
@@ -783,8 +783,8 @@ export default function PricingPage() {
 
                   <tbody className="divide-y font-mono text-[11px]">
                     {paginatedAmazonRows.map((row) => (
-                      <tr key={row.id} className="hover:bg-muted/40 transition-colors whitespace-nowrap">
-                        <td className="py-1.5 px-2.5 font-sans font-medium text-foreground border-r sticky left-0 bg-background">{row.sku_code}</td>
+                      <tr key={row.id} className="odd:bg-background even:bg-muted/20 hover:bg-primary/5 transition-colors whitespace-nowrap">
+                        <td className="py-1.5 px-2.5 font-sans font-medium text-foreground border-r sticky left-0 z-10 bg-inherit">{row.sku_code}</td>
                         <td className="py-1.5 px-2 font-sans text-muted-foreground">{row.prayag_code}</td>
                         <td className="py-1.5 px-2 font-sans">{row.product_type}</td>
                         <td className="py-1.5 px-1.5 font-sans text-muted-foreground">{row.color}</td>
@@ -822,6 +822,7 @@ export default function PricingPage() {
                         <td className="py-1.5 px-2.5 text-right font-bold text-foreground">₹{row.roundedSellingPrice}</td>
                       </tr>
                     ))}
+                    {!paginatedAmazonRows.length && <tr><td colSpan={26} className="p-10 text-center font-sans text-sm text-muted-foreground">{search ? 'No pricing rows match your search.' : 'No SKU pricing data available.'}</td></tr>}
                   </tbody>
                 </table>
               )}
@@ -832,20 +833,20 @@ export default function PricingPage() {
         {/* 2. Flipkart Clean Ledger Table */}
         <TabsContent value="flipkart" className="m-0 space-y-2">
           <div className="border rounded-md bg-card overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="max-h-[70vh] overflow-auto">
               {loading ? (
                 <div className="p-12 text-center text-xs text-muted-foreground">Loading Flipkart pricing...</div>
               ) : (
-                <table className="w-full text-[11px] text-left border-collapse">
+                <table className="min-w-[1100px] w-full text-[11px] text-left border-collapse">
                   <thead>
-                    <tr className="bg-muted/60 border-b text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                    <tr className="sticky top-0 z-30 bg-muted/90 border-b text-[10px] font-bold text-muted-foreground uppercase tracking-wider backdrop-blur">
                       <th colSpan={4} className="py-1.5 px-2.5 border-r text-center">Product Master</th>
                       <th colSpan={4} className="py-1.5 px-2.5 border-r text-center">Purchase & Landed Cost (with GST)</th>
                       <th colSpan={3} className="py-1.5 px-2.5 text-center">Flipkart Margin & Selling Price</th>
                     </tr>
 
-                    <tr className="bg-muted/30 border-b text-[10px] text-muted-foreground font-semibold uppercase tracking-tight whitespace-nowrap">
-                      <th className="py-2 px-2.5 border-r sticky left-0 bg-background">SKU Code</th>
+                    <tr className="sticky top-7 z-20 bg-muted/95 border-b text-[10px] text-muted-foreground font-semibold uppercase tracking-tight whitespace-nowrap backdrop-blur">
+                      <th className="py-2 px-2.5 border-r sticky left-0 z-30 bg-muted/95">SKU Code</th>
                       <th className="py-2 px-2 ">Prayag Code</th>
                       <th className="py-2 px-2">Category / Type</th>
                       <th className="py-2 px-2 border-r">Color</th>
@@ -863,8 +864,8 @@ export default function PricingPage() {
 
                   <tbody className="divide-y font-mono text-[11px]">
                     {paginatedFlipkartRows.map((row) => (
-                      <tr key={row.id} className="hover:bg-muted/40 transition-colors whitespace-nowrap">
-                        <td className="py-1.5 px-2.5 font-sans font-medium text-foreground border-r sticky left-0 bg-background">{row.sku_code}</td>
+                      <tr key={row.id} className="odd:bg-background even:bg-muted/20 hover:bg-primary/5 transition-colors whitespace-nowrap">
+                        <td className="py-1.5 px-2.5 font-sans font-medium text-foreground border-r sticky left-0 z-10 bg-inherit">{row.sku_code}</td>
                         <td className="py-1.5 px-2 font-sans text-muted-foreground">{row.prayag_code}</td>
                         <td className="py-1.5 px-2 font-sans">{row.product_type}</td>
                         <td className="py-1.5 px-2 font-sans text-muted-foreground border-r">{row.color}</td>
@@ -887,6 +888,7 @@ export default function PricingPage() {
                         <td className="py-1.5 px-3 text-right font-bold text-foreground">₹{row.roundedSellingPrice}</td>
                       </tr>
                     ))}
+                    {!paginatedFlipkartRows.length && <tr><td colSpan={11} className="p-10 text-center font-sans text-sm text-muted-foreground">{search ? 'No pricing rows match your search.' : 'No SKU pricing data available.'}</td></tr>}
                   </tbody>
                 </table>
               )}

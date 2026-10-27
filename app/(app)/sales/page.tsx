@@ -137,14 +137,15 @@ export default function SalesPage() {
   }, [filteredSales]);
 
   const topSkus = useMemo(() => {
-    const groups = new Map<string, { sku: string; name: string | null; units: number; billed: number }>();
+    const groups = new Map<string, { sku: string; name: string | null; orders: Set<string>; units: number; billed: number }>();
     filteredSales.forEach((row) => {
-      const group = groups.get(row.sku_code) || { sku: row.sku_code, name: row.product_name, units: 0, billed: 0 };
+      const group = groups.get(row.sku_code) || { sku: row.sku_code, name: row.product_name, orders: new Set<string>(), units: 0, billed: 0 };
+      if (row.order_id) group.orders.add(row.order_id);
       group.units += asNumber(row.quantity);
       group.billed += asNumber(row.total_bill_amount);
       groups.set(row.sku_code, group);
     });
-    return Array.from(groups.values()).sort((a, b) => b.billed - a.billed).slice(0, 10);
+    return Array.from(groups.values()).map((group) => ({ ...group, orderCount: group.orders.size, valuePerOrder: group.orders.size > 0 ? group.billed / group.orders.size : 0 })).sort((a, b) => b.billed - a.billed).slice(0, 10);
   }, [filteredSales]);
 
   const stateAnalysis = useMemo(() => {
@@ -156,7 +157,7 @@ export default function SalesPage() {
       group.billed += asNumber(row.total_bill_amount);
       groups.set(key, group);
     });
-    return Array.from(groups.values()).map((group) => ({ ...group, orders: group.orders.size })).sort((a, b) => b.billed - a.billed).slice(0, 12);
+    return Array.from(groups.values()).map((group) => ({ ...group, orders: group.orders.size, valuePerOrder: group.orders.size > 0 ? group.billed / group.orders.size : 0 })).sort((a, b) => b.billed - a.billed).slice(0, 12);
   }, [filteredSales]);
 
   const segmentAnalysis = useMemo(() => {
@@ -168,7 +169,7 @@ export default function SalesPage() {
       group.billed += asNumber(row.total_bill_amount);
       groups.set(key, group);
     });
-    return Array.from(groups.values()).map((group) => ({ ...group, orders: group.orders.size })).sort((a, b) => b.billed - a.billed).slice(0, 12);
+    return Array.from(groups.values()).map((group) => ({ ...group, orders: group.orders.size, valuePerOrder: group.orders.size > 0 ? group.billed / group.orders.size : 0 })).sort((a, b) => b.billed - a.billed).slice(0, 12);
   }, [filteredSales]);
 
   const dailySales = useMemo(() => {
@@ -390,18 +391,19 @@ export default function SalesPage() {
           <MasterCard title="Top 10 Performing SKUs">
             <table className="w-full text-xs">
               <thead className="bg-background border-b text-muted-foreground uppercase tracking-wider text-[10px]">
-                <tr><th className="px-4 py-2 text-left font-semibold">Material / SKU</th><th className="px-4 py-2 text-right font-semibold">Qty</th><th className="px-4 py-2 text-right font-semibold">Billed</th></tr>
+                <tr><th className="px-4 py-2 text-left font-semibold">SKU</th><th className="px-4 py-2 text-right font-semibold">Qty</th><th className="px-4 py-2 text-right font-semibold">Orders</th><th className="px-4 py-2 text-right font-semibold">Billed</th><th className="px-4 py-2 text-right font-semibold">AOV</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {topSkus.length === 0 ? <tr><td colSpan={3} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
+                {topSkus.length === 0 ? <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
                   topSkus.map((row) => (
                   <tr className="hover:bg-background" key={row.sku}>
                     <td className="px-4 py-2.5">
                       <div className="font-mono font-medium text-blue-600 dark:text-blue-300">{row.sku}</div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[200px]">{row.name || '—'}</div>
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono">{row.units.toLocaleString('en-IN')}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">{row.orderCount.toLocaleString('en-IN')}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-semibold text-foreground">{formatCurrency(row.billed)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(row.valuePerOrder)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -411,15 +413,16 @@ export default function SalesPage() {
           <MasterCard title="Regional Delivery Analysis (Top States)">
             <table className="w-full text-xs">
               <thead className="bg-background border-b text-muted-foreground uppercase tracking-wider text-[10px]">
-                <tr><th className="px-4 py-2 text-left font-semibold">Region / State</th><th className="px-4 py-2 text-right font-semibold">Orders</th><th className="px-4 py-2 text-right font-semibold">Billed</th></tr>
+                <tr><th className="px-4 py-2 text-left font-semibold">Region / State</th><th className="px-4 py-2 text-right font-semibold">Orders</th><th className="px-4 py-2 text-right font-semibold">Billed</th><th className="px-4 py-2 text-right font-semibold">AOV</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {stateAnalysis.length === 0 ? <tr><td colSpan={3} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
+                {stateAnalysis.length === 0 ? <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
                   stateAnalysis.map((row) => (
                   <tr className="hover:bg-background" key={row.state}>
                     <td className="px-4 py-2.5 font-medium text-foreground">{row.state}</td>
                     <td className="px-4 py-2.5 text-right font-mono">{row.orders.toLocaleString('en-IN')}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-semibold text-foreground">{formatCurrency(row.billed)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(row.valuePerOrder)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -429,15 +432,16 @@ export default function SalesPage() {
           <MasterCard title="Segment Analysis">
             <table className="w-full text-xs">
               <thead className="bg-background border-b text-muted-foreground uppercase tracking-wider text-[10px]">
-                <tr><th className="px-4 py-2 text-left font-semibold">Product Segment</th><th className="px-4 py-2 text-right font-semibold">Orders</th><th className="px-4 py-2 text-right font-semibold">Billed</th></tr>
+                <tr><th className="px-4 py-2 text-left font-semibold">Product Segment</th><th className="px-4 py-2 text-right font-semibold">Orders</th><th className="px-4 py-2 text-right font-semibold">Billed</th><th className="px-4 py-2 text-right font-semibold">AOV</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {segmentAnalysis.length === 0 ? <tr><td colSpan={3} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
+                {segmentAnalysis.length === 0 ? <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No data available.</td></tr> :
                   segmentAnalysis.map((row) => (
                   <tr className="hover:bg-background" key={row.product_segment}>
                     <td className="px-4 py-2.5 font-medium text-foreground">{row.product_segment}</td>
                     <td className="px-4 py-2.5 text-right font-mono">{row.orders.toLocaleString('en-IN')}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-semibold text-foreground">{formatCurrency(row.billed)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(row.valuePerOrder)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -533,9 +537,9 @@ function MetricCard({ label, value, textColor = "text-foreground" }: { label: st
 function MasterCard({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) { 
   return (
     <div className="bg-card border rounded-md shadow-sm h-full flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 border-b bg-background">
-        <h2 className="font-semibold text-foreground text-xs uppercase tracking-wider">{title}</h2>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+      <div className="relative flex items-center justify-center px-4 py-2.5 border-b bg-background">
+        <h2 className="text-center font-semibold text-foreground text-xs uppercase tracking-wider">{title}</h2>
+        {actions && <div className="absolute right-4 flex items-center gap-2">{actions}</div>}
       </div>
       <div className="flex-1 overflow-x-auto flex flex-col">
         {children}

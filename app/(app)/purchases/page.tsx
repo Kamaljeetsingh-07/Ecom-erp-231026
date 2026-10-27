@@ -110,13 +110,14 @@ export default function PurchasesPage() {
   const basicValue = (line: PurchaseLine) => roundMoney(asNumber(line.quantity) * asNumber(line.purchase_rate));
 
   const invoiceTotals = useMemo(() => {
+    const quantity = lines.reduce((sum, line) => sum + asNumber(line.quantity), 0);
     const basic = roundMoney(lines.reduce((sum, line) => sum + basicValue(line), 0));
     const insurance = roundMoney(basic * asNumber(form.insurance_rate) / 100);
     const otherCharges = roundMoney(asNumber(form.other_charges));
     const cashDiscount = roundMoney(asNumber(form.cash_discount));
     const taxable = roundMoney(Math.max(0, basic + insurance + otherCharges - cashDiscount));
     const tax = roundMoney(taxable * 0.18);
-    return { basic, insurance, otherCharges, cashDiscount, taxable, tax, total: roundMoney(taxable + tax) };
+    return { quantity, basic, insurance, otherCharges, cashDiscount, taxable, tax, total: roundMoney(taxable + tax) };
   }, [lines, form.insurance_rate, form.other_charges, form.cash_discount]);
 
   const lineAmounts = (line: PurchaseLine, index: number) => {
@@ -536,6 +537,10 @@ export default function PurchasesPage() {
               <div className="w-full max-w-sm bg-card border rounded-md shadow-sm p-0">
                 <table className="w-full text-xs">
                   <tbody className="divide-y divide-border">
+                    <tr>
+                      <td className="px-4 py-2.5 text-muted-foreground">Total Quantity</td>
+                      <td className="px-4 py-2.5 text-right font-mono">{invoiceTotals.quantity.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                    </tr>
                     <tr>
                       <td className="px-4 py-2.5 text-muted-foreground">Total Basic Value</td>
                       <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(invoiceTotals.basic)}</td>

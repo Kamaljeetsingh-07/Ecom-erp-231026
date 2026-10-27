@@ -16,10 +16,10 @@ export async function POST(request: Request) {
     const sql = `
       SELECT 
         v.sku AS sku, 
-        v.total_in AS total_in, 
-        v.total_return AS total_return, 
-        v.total_out AS total_out, 
-        v.total_reject AS total_reject, 
+        s.color AS color,
+        s.product_type AS product_type,
+        s.product_series AS product_series,
+        s.product_segment AS product_segment,
         v.net_stock AS net_stock
       FROM barcode_db.live_stock_sheet v
       INNER JOIN ecom_erp.skus s ON v.sku = s.sku_code
