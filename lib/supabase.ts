@@ -265,6 +265,7 @@ export type Sku = {
   product_segment: string | null;
   current_mrp: number | null;
   current_selling_price: number | null;
+  is_enabled: boolean;
   amazon_status?: 'active' | 'inactive' | 'unknown';
   flipkart_status?: 'active' | 'inactive' | 'unknown';
   created_by: string | null;

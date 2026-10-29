@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
         // Fetch SKU ID from SKU Master
         const [skuRows] = await connection.execute(
-          'SELECT id FROM skus WHERE company_id = ? AND sku_code = ? LIMIT 1 FOR UPDATE',
+          'SELECT id, is_enabled FROM skus WHERE company_id = ? AND sku_code = ? LIMIT 1 FOR UPDATE',
           [companyId, skuCode]
         );
         const sku = (skuRows as any[])[0];
@@ -50,6 +50,7 @@ export async function POST(request: Request) {
         if (!sku) {
           throw new Error(`Row ${index + 2}: SKU Code "${skuCode}" was not found in Master.`);
         }
+        if (Number(sku.is_enabled) !== 1) throw new Error(`Row ${index + 2}: SKU Code "${skuCode}" is disabled and cannot be used in CMS.`);
 
         // Older databases have no unique SKU/platform key. Locking the parent
         // serializes imports; update every legacy duplicate so readers agree.

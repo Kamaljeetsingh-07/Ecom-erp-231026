@@ -24,7 +24,7 @@ export function useLookupData() {
   return { productTypes, productSeries, productSegments };
 }
 
-export function useSkus(companyId: string | null) {
+export function useSkus(companyId: string | null, includeDisabled = false) {
   const [skus, setSkus] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -35,11 +35,12 @@ export function useSkus(companyId: string | null) {
     if (!companyId) return;
     setLoading(true);
     (async () => {
-      const { data, error } = await supabase
+      let request = supabase
         .from('skus')
         .select('*')
-        .eq('company_id', companyId)
-        .order('sku_code');
+        .eq('company_id', companyId);
+      if (!includeDisabled) request = request.eq('is_enabled', true);
+      const { data, error } = await request.order('sku_code');
       if (!error) setSkus(data || []);
       setLoading(false);
     })();

@@ -111,6 +111,7 @@ async function initializeSchema() {
         product_segment VARCHAR(100) NULL,
         current_mrp DECIMAL(12,2) NULL,
         current_selling_price DECIMAL(12,2) NULL,
+        is_enabled TINYINT(1) NOT NULL DEFAULT 1,
         weight_kg DECIMAL(8,3) NULL DEFAULT 0.500,
         created_by VARCHAR(255) NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -127,6 +128,7 @@ async function initializeSchema() {
       ['prayag_mrp', 'DECIMAL(12,2) NULL AFTER prayag_code'],
       ['weight_kg', 'DECIMAL(8,3) NULL DEFAULT 0.500 AFTER current_selling_price'],
       ['sub_type', 'VARCHAR(100) NULL AFTER product_type'],
+      ['is_enabled', 'TINYINT(1) NOT NULL DEFAULT 1 AFTER current_selling_price'],
     ];
 
     for (const [columnName, definition] of skuAdditionalColumns) {

@@ -77,6 +77,10 @@ async function validateLinks(connection: PoolConnection, table: string, row: Rec
     const [matches] = await connection.query<RowDataPacket[]>(`SELECT id FROM ${ident(parent)} WHERE id = ? AND company_id = ? LIMIT 1`, [value, row.company_id]);
     if (!matches.length) throw new HttpError(400, 'Linked records must belong to the same company.');
   }
+  if (['cms_content', 'images'].includes(table) && row.sku_id) {
+    const [skus] = await connection.query<RowDataPacket[]>('SELECT is_enabled FROM skus WHERE id = ? AND company_id = ? LIMIT 1', [row.sku_id, row.company_id]);
+    if (!skus.length || Number(skus[0].is_enabled) !== 1) throw new HttpError(400, 'Disabled SKUs cannot be used in CMS or Images.');
+  }
   if (table === 'procurement_documents' && row.linked_order_ids) {
     const ids = typeof row.linked_order_ids === 'string' ? JSON.parse(row.linked_order_ids) : row.linked_order_ids;
     if (!Array.isArray(ids) || ids.length > 1000) throw new HttpError(400, 'Invalid linked orders.');
@@ -104,6 +108,7 @@ export async function executeDatabaseRequest(user: Principal, body: any) {
   if (table === 'skus') for (const key of ['amazon_status', 'flipkart_status']) {
     if (values[key] !== undefined && !['active', 'inactive', 'unknown'].includes(values[key])) throw new HttpError(400, 'Listing status must be active, inactive or unknown.');
   }
+  if (table === 'skus' && values.is_enabled !== undefined && ![true, false, 0, 1].includes(values.is_enabled)) throw new HttpError(400, 'SKU enabled status must be true or false.');
   if (body.values && (typeof body.values !== 'object' || Array.isArray(body.values))) throw new HttpError(400, 'Invalid record.');
   if (table === 'images' && ['insert', 'update'].includes(operation)) {
     if (['approval_status', 'approval_remarks', 'reviewed_by', 'reviewed_at'].some((key) => key in values)) {
@@ -129,6 +134,10 @@ export async function executeDatabaseRequest(user: Principal, body: any) {
     const checkColumn = (name: string) => { if (!visible.includes(name)) throw new HttpError(400, 'Column is not available.'); return ident(name); };
     const where = [permitted.sql];
     const params: unknown[] = [...permitted.params];
+    if (table === 'skus' && operation === 'select') {
+      const canViewDisabled = user.accesses.some((access) => canModule({ roles: roleList(access.role), modulePermissions: access.module_permissions }, 'skus', 'edit'));
+      if (!canViewDisabled) where.push('is_enabled = 1');
+    }
     for (const filter of filters) {
       if (!filter || !['eq', 'is'].includes(filter.operator || 'eq')) throw new HttpError(400, 'Unsupported filter.');
       const col = checkColumn(filter.column);

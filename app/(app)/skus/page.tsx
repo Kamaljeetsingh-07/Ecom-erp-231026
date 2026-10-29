@@ -5,7 +5,7 @@ import { priceChanged } from '@/lib/sku-activity';
 
 import { useState, useMemo, useRef } from 'react';
 import Papa from 'papaparse';
-import { Plus, History, Pencil, Trash2, Package, IndianRupee, Tag, Layers, Upload, Download, Loader2 } from 'lucide-react';
+import { Plus, History, Pencil, Trash2, Package, IndianRupee, Tag, Layers, Upload, Download, Loader2, Power } from 'lucide-react';
 import { useApp } from '@/lib/app-context';
 import { useSkus, formatCurrency } from '@/lib/hooks';
 import { DataGrid, TextCellEditor, type GridColumn } from '@/components/data-grid';
@@ -21,7 +21,8 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 
 export default function SkusPage() {
   const { currentCompanyId, currentRole, session } = useApp();
-  const { skus, loading, refresh } = useSkus(currentCompanyId);
+  const isAdmin = canModule(session, 'skus', 'edit');
+  const { skus, loading, refresh } = useSkus(currentCompanyId, isAdmin);
   const [globalFilter, setGlobalFilter] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [statusImportOpen, setStatusImportOpen] = useState(false);
@@ -31,10 +32,25 @@ export default function SkusPage() {
   const [isImporting, setIsImporting] = useState(false);
   const [deletingSku, setDeletingSku] = useState<Sku | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [changingSkuId, setChangingSkuId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const isAdmin = canModule(session, 'skus', 'edit');
   const canDelete = canModule(session, 'skus', 'delete');
+
+  const handleToggleSku = async (sku: Sku) => {
+    if (!isAdmin || !currentCompanyId || changingSkuId) return;
+    setChangingSkuId(sku.id);
+    const isEnabled = skuEnabled(sku);
+    const { error } = await supabase.from('skus').update({ is_enabled: !isEnabled, updated_at: new Date().toISOString() })
+      .eq('id', sku.id).eq('company_id', currentCompanyId);
+    setChangingSkuId(null);
+    if (error) {
+      toast({ title: 'Could not update SKU status', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: `${sku.sku_code} ${isEnabled ? 'disabled' : 'enabled'}` });
+    refresh();
+  };
 
   const handleDeleteSku = async () => {
     if (!canDelete || !deletingSku || isDeleting || deletingSku.company_id !== currentCompanyId) return;
@@ -333,7 +349,7 @@ export default function SkusPage() {
         editor: (row, val, onSave) => (
           <TextCellEditor value={val} onSave={onSave} onCancel={() => {}} />
         ),
-        cell: (row) => <span className="font-mono font-medium text-primary">{row.sku_code}</span>,
+        cell: (row) => <span className="flex items-center gap-2"><span className="font-mono font-medium text-primary">{row.sku_code}</span>{!skuEnabled(row) && <Badge variant="outline" className="text-amber-700">Disabled</Badge>}</span>,
       },
       { id: 'prayag_code', header: 'Prayag Code', accessorKey: 'prayag_code', size: 130, editable: false,
         editor: (row, val, onSave) => <TextCellEditor value={val} onSave={onSave} onCancel={() => {}} /> },
@@ -535,6 +551,19 @@ export default function SkusPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className={`h-7 w-7 ${skuEnabled(row) ? 'text-muted-foreground' : 'text-amber-600'}`}
+                      disabled={changingSkuId !== null}
+                      onClick={(e) => { e.stopPropagation(); void handleToggleSku(row); }}
+                      title={skuEnabled(row) ? 'Disable SKU' : 'Enable SKU'}
+                      aria-label={`${skuEnabled(row) ? 'Disable' : 'Enable'} SKU ${row.sku_code}`}
+                    >
+                      <Power className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                  {isAdmin && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-7 w-7"
                       onClick={(e) => { e.stopPropagation(); setEditingSku(row); setFormOpen(true); }}
                       title="Edit SKU"
@@ -601,4 +630,8 @@ function StatCard({
   accent: 'primary' | 'success' | 'warning';
 }) {
   return <ErpMetric label={label} value={value} icon={<Icon />} tone={accent} />;
+}
+
+function skuEnabled(sku: Sku) {
+  return sku.is_enabled !== false && Number(sku.is_enabled) !== 0;
 }

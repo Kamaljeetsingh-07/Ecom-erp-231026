@@ -103,7 +103,7 @@ export default function ProcurementPage() {
     if (!currentCompanyId) return;
     setLoading(true);
     const results = await Promise.all([
-      supabase.from('skus').select('*').eq('company_id', currentCompanyId).order('sku_code'),
+      supabase.from('skus').select('*').eq('company_id', currentCompanyId).eq('is_enabled', true).order('sku_code'),
       supabase.from('vendors').select('*').eq('company_id', currentCompanyId).order('name'),
       supabase.from('stock_requirements').select('*').eq('company_id', currentCompanyId).order('requirement_date', { ascending: false }),
       supabase.from('stock_requirement_lines').select('*').eq('company_id', currentCompanyId),

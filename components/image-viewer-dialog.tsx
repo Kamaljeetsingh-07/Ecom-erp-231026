@@ -92,7 +92,7 @@ function RichTextEditor({
   };
 
   return (
-    <div className={cn("border rounded-md overflow-hidden bg-background flex flex-col flex-1", disabled && "opacity-70 bg-muted/50 pointer-events-none")}>
+    <div className={cn("border rounded-md overflow-hidden bg-background flex flex-col flex-1 min-h-0", disabled && "opacity-70 bg-muted/50")}>
       {/* TOOLBAR */}
       <div className="flex flex-wrap gap-1 border-b p-1 bg-muted/50">
         <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onMouseDown={(e) => executeCommand(e, 'bold')} title="Bold" disabled={disabled}>
@@ -126,7 +126,7 @@ function RichTextEditor({
         onPaste={handlePaste}
         onInput={handleInput}
         onBlur={handleInput}
-        className="flex-1 min-h-[300px] overflow-y-auto p-4 text-sm focus:outline-none 
+        className="flex-1 min-h-0 overflow-y-auto p-4 text-sm focus:outline-none 
                    [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_p]:mb-3 [&_b]:font-bold [&_i]:italic [&_u]:underline"
       />
       
@@ -416,7 +416,7 @@ function ImageViewerSession({ open, onOpenChange, sku, onSaved }: Props) {
   return (
     <Dialog open={open} onOpenChange={(value) => value ? onOpenChange(true) : close()}>
       <DialogContent
-        className="max-w-7xl h-[90vh] flex flex-col overflow-hidden p-0"
+        className="max-w-7xl h-[90dvh] min-h-0 max-h-[calc(100dvh-2rem)] flex flex-col overflow-y-auto p-0"
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -472,7 +472,7 @@ function ImageViewerSession({ open, onOpenChange, sku, onSaved }: Props) {
           </Tabs>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-thin flex flex-col relative">
+        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin flex flex-col relative">
           
           {loading ? (
             <div className="flex flex-1 items-center justify-center text-muted-foreground">
@@ -483,7 +483,7 @@ function ImageViewerSession({ open, onOpenChange, sku, onSaved }: Props) {
           ) : isTextTab ? (
             
             // ================= CONTENT SECTION (Dono Text Tabs Ke Liye Ek Hi Template) =================
-            <div className="p-5 flex-1 flex flex-col gap-4 max-w-7xl h-full">
+            <div className="p-5 flex-1 min-h-0 flex flex-col gap-4 max-w-7xl">
               <div className="flex items-center justify-between shrink-0">
                 <div>
                   <h3 className="text-lg font-semibold">
@@ -502,7 +502,7 @@ function ImageViewerSession({ open, onOpenChange, sku, onSaved }: Props) {
               </div>
               
               {canEditContentText && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{activeAutosave.message}</p>}
-              <div className="flex-1 flex flex-col h-full min-h-0">
+              <div className="flex-1 min-h-0 flex flex-col">
                 <RichTextEditor 
                   value={activePlatform === 'aimage_content' ? aTextContent : textContent}
                   onChange={(val) => {
